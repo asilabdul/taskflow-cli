@@ -6,6 +6,7 @@ export function printHelp(): void {
   console.log('taskflow add <title>');
   console.log('taskflow list [--all]');
   console.log('taskflow done <id>');
+  console.log('taskflow rm <id>');
 }
 
 export async function run(argv: string[]): Promise<number> {
@@ -61,6 +62,22 @@ export async function run(argv: string[]): Promise<number> {
     task.status = 'done';
     await saveTasks(tasks);
     console.log(`done ${task.id}`);
+    return 0;
+  }
+  if (command === 'rm') {
+    const id = rest[0];
+    if (!id) {
+      console.error('id required');
+      return 1;
+    }
+    const tasks = await loadTasks();
+    const next = tasks.filter((t) => t.id !== id);
+    if (next.length === tasks.length) {
+      console.error(`task not found: ${id}`);
+      return 1;
+    }
+    await saveTasks(next);
+    console.log(`removed ${id}`);
     return 0;
   }
   console.error(`unknown command: ${command}`);
