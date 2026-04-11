@@ -1,5 +1,6 @@
 import { loadTasks, saveTasks } from './store.js';
 import { shortId } from './ids.js';
+import { formatTask } from './format.js';
 import type { Task } from './types.js';
 
 export function printHelp(): void {
@@ -42,8 +43,7 @@ export async function run(argv: string[]): Promise<number> {
       return 0;
     }
     for (const task of visible) {
-      const mark = task.status === 'done' ? 'x' : ' ';
-      console.log(`[${mark}] ${task.id}  ${task.title}`);
+      console.log(formatTask(task));
     }
     return 0;
   }
