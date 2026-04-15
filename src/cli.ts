@@ -1,84 +1,101 @@
 import { loadTasks, saveTasks } from './store.js';
 import { shortId } from './ids.js';
 import { formatTask } from './format.js';
+import { takeFlag, hasFlag } from './args.js';
+import { parseDue } from './dates.js';
+import { comparePriority, parsePriority } from './priority.js';
+import { parseTags } from './tags.js';
 import type { Task } from './types.js';
 
 export function printHelp(): void {
-  console.log('taskflow add <title>');
-  console.log('taskflow list [--all]');
+  console.log('taskflow add <title> [--due YYYY-MM-DD] [--priority low|normal|high] [--tags a,b]');
+  console.log('taskflow list [--all] [--tag name]');
   console.log('taskflow done <id>');
   console.log('taskflow rm <id>');
 }
 
 export async function run(argv: string[]): Promise<number> {
-  const [command, ...rest] = argv;
+  const args = [...argv];
+  const [command, ...rest] = args;
   if (!command || command === 'help' || command === '--help') {
     printHelp();
     return 0;
   }
-  if (command === 'add') {
-    const title = rest.join(' ').trim();
-    if (!title) {
-      console.error('title required');
-      return 1;
-    }
-    const tasks = await loadTasks();
-    const task: Task = {
-      id: shortId(),
-      title,
-      status: 'open',
-      createdAt: new Date().toISOString(),
-    };
-    tasks.push(task);
-    await saveTasks(tasks);
-    console.log(`added ${task.id}  ${task.title}`);
-    return 0;
-  }
-  if (command === 'list') {
-    const all = rest.includes('--all');
-    const tasks = await loadTasks();
-    const visible = all ? tasks : tasks.filter((t) => t.status === 'open');
-    if (visible.length === 0) {
-      console.log(all ? 'no tasks yet' : 'inbox zero');
+  try {
+    if (command === 'add') {
+      const due = parseDue(takeFlag(rest, '--due'));
+      const priority = parsePriority(takeFlag(rest, '--priority'));
+      const tags = parseTags(takeFlag(rest, '--tags'));
+      const title = rest.join(' ').trim();
+      if (!title) {
+        console.error('title required');
+        return 1;
+      }
+      const tasks = await loadTasks();
+      const task: Task = {
+        id: shortId(),
+        title,
+        status: 'open',
+        createdAt: new Date().toISOString(),
+        due,
+        priority,
+        tags,
+      };
+      tasks.push(task);
+      await saveTasks(tasks);
+      console.log(`added ${task.id}  ${task.title}`);
       return 0;
     }
-    for (const task of visible) {
-      console.log(formatTask(task));
+    if (command === 'list') {
+      const all = hasFlag(rest, '--all');
+      const tag = takeFlag(rest, '--tag');
+      let tasks = await loadTasks();
+      if (!all) tasks = tasks.filter((t) => t.status === 'open');
+      if (tag) tasks = tasks.filter((t) => t.tags?.includes(tag.toLowerCase()));
+      tasks.sort((a, b) => comparePriority(a.priority, b.priority));
+      if (tasks.length === 0) {
+        console.log(all ? 'no tasks yet' : 'inbox zero');
+        return 0;
+      }
+      for (const task of tasks) console.log(formatTask(task));
+      return 0;
     }
-    return 0;
-  }
-  if (command === 'done') {
-    const id = rest[0];
-    if (!id) {
-      console.error('id required');
-      return 1;
+    if (command === 'done') {
+      const id = rest[0];
+      if (!id) {
+        console.error('id required');
+        return 1;
+      }
+      const tasks = await loadTasks();
+      const task = tasks.find((t) => t.id === id);
+      if (!task) {
+        console.error(`task not found: ${id}`);
+        return 1;
+      }
+      task.status = 'done';
+      await saveTasks(tasks);
+      console.log(`done ${task.id}`);
+      return 0;
     }
-    const tasks = await loadTasks();
-    const task = tasks.find((t) => t.id === id);
-    if (!task) {
-      console.error(`task not found: ${id}`);
-      return 1;
+    if (command === 'rm') {
+      const id = rest[0];
+      if (!id) {
+        console.error('id required');
+        return 1;
+      }
+      const tasks = await loadTasks();
+      const next = tasks.filter((t) => t.id !== id);
+      if (next.length === tasks.length) {
+        console.error(`task not found: ${id}`);
+        return 1;
+      }
+      await saveTasks(next);
+      console.log(`removed ${id}`);
+      return 0;
     }
-    task.status = 'done';
-    await saveTasks(tasks);
-    console.log(`done ${task.id}`);
-    return 0;
-  }
-  if (command === 'rm') {
-    const id = rest[0];
-    if (!id) {
-      console.error('id required');
-      return 1;
-    }
-    const tasks = await loadTasks();
-    const next = tasks.filter((t) => t.id !== id);
-    if (next.length === tasks.length) {
-      console.error(`task not found: ${id}`);
-      return 1;
-    }
-    await saveTasks(next);
-    console.log(`removed ${id}`);
-    return 0;
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : err);
+    return 1;
   }
   console.error(`unknown command: ${command}`);
   return 1;
