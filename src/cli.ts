@@ -5,11 +5,13 @@ import { takeFlag, hasFlag } from './args.js';
 import { parseDue } from './dates.js';
 import { comparePriority, parsePriority } from './priority.js';
 import { parseTags } from './tags.js';
+import { matchesQuery } from './search.js';
 import type { Task } from './types.js';
 
 export function printHelp(): void {
   console.log('taskflow add <title> [--due YYYY-MM-DD] [--priority low|normal|high] [--tags a,b]');
   console.log('taskflow list [--all] [--tag name]');
+  console.log('taskflow search <query>');
   console.log('taskflow done <id>');
   console.log('taskflow rm <id>');
 }
@@ -55,6 +57,20 @@ export async function run(argv: string[]): Promise<number> {
       tasks.sort((a, b) => comparePriority(a.priority, b.priority));
       if (tasks.length === 0) {
         console.log(all ? 'no tasks yet' : 'inbox zero');
+        return 0;
+      }
+      for (const task of tasks) console.log(formatTask(task));
+      return 0;
+    }
+    if (command === 'search') {
+      const query = rest.join(' ').trim();
+      if (!query) {
+        console.error('query required');
+        return 1;
+      }
+      const tasks = (await loadTasks()).filter((t) => matchesQuery(t, query));
+      if (tasks.length === 0) {
+        console.log('no matches');
         return 0;
       }
       for (const task of tasks) console.log(formatTask(task));
