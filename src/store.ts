@@ -4,13 +4,15 @@ import os from 'node:os';
 import type { Task } from './types.js';
 
 export function defaultDbPath(): string {
+  if (process.env.TASKFLOW_DB) return process.env.TASKFLOW_DB;
   return path.join(os.homedir(), '.taskflow', 'tasks.json');
 }
 
 export async function loadTasks(dbPath = defaultDbPath()): Promise<Task[]> {
   try {
     const raw = await readFile(dbPath, 'utf8');
-    return JSON.parse(raw) as Task[];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
