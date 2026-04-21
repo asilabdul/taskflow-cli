@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { loadTasks, saveTasks } from './store.js';
 import { shortId } from './ids.js';
 import { formatTask } from './format.js';
@@ -6,6 +7,7 @@ import { parseDue } from './dates.js';
 import { comparePriority, parsePriority } from './priority.js';
 import { parseTags } from './tags.js';
 import { matchesQuery } from './search.js';
+import { exportJson } from './export.js';
 import type { Task } from './types.js';
 
 export function printHelp(): void {
@@ -14,11 +16,11 @@ export function printHelp(): void {
   console.log('taskflow search <query>');
   console.log('taskflow done <id>');
   console.log('taskflow rm <id>');
+  console.log('taskflow export [--out file.json]');
 }
 
 export async function run(argv: string[]): Promise<number> {
-  const args = [...argv];
-  const [command, ...rest] = args;
+  const [command, ...rest] = [...argv];
   if (!command || command === 'help' || command === '--help') {
     printHelp();
     return 0;
@@ -107,6 +109,17 @@ export async function run(argv: string[]): Promise<number> {
       }
       await saveTasks(next);
       console.log(`removed ${id}`);
+      return 0;
+    }
+    if (command === 'export') {
+      const out = takeFlag(rest, '--out');
+      const json = await exportJson();
+      if (out) {
+        await writeFile(out, json);
+        console.log(`wrote ${out}`);
+      } else {
+        process.stdout.write(json);
+      }
       return 0;
     }
   } catch (err) {
