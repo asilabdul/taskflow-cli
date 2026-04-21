@@ -8,6 +8,7 @@ import { comparePriority, parsePriority } from './priority.js';
 import { parseTags } from './tags.js';
 import { matchesQuery } from './search.js';
 import { exportJson } from './export.js';
+import { importTasks } from './import.js';
 import type { Task } from './types.js';
 
 export function printHelp(): void {
@@ -17,6 +18,7 @@ export function printHelp(): void {
   console.log('taskflow done <id>');
   console.log('taskflow rm <id>');
   console.log('taskflow export [--out file.json]');
+  console.log('taskflow import <file.json>');
 }
 
 export async function run(argv: string[]): Promise<number> {
@@ -120,6 +122,16 @@ export async function run(argv: string[]): Promise<number> {
       } else {
         process.stdout.write(json);
       }
+      return 0;
+    }
+    if (command === 'import') {
+      const file = rest[0];
+      if (!file) {
+        console.error('file required');
+        return 1;
+      }
+      const added = await importTasks(file);
+      console.log(`imported ${added} tasks`);
       return 0;
     }
   } catch (err) {
