@@ -16,6 +16,7 @@ export function printHelp(): void {
   console.log('taskflow list [--all] [--tag name]');
   console.log('taskflow search <query>');
   console.log('taskflow done <id>');
+  console.log('taskflow edit <id> <title>');
   console.log('taskflow rm <id>');
   console.log('taskflow export [--out file.json]');
   console.log('taskflow import <file.json>');
@@ -95,6 +96,24 @@ export async function run(argv: string[]): Promise<number> {
       task.status = 'done';
       await saveTasks(tasks);
       console.log(`done ${task.id}`);
+      return 0;
+    }
+    if (command === 'edit') {
+      const id = rest.shift();
+      const title = rest.join(' ').trim();
+      if (!id || !title) {
+        console.error('id and title required');
+        return 1;
+      }
+      const tasks = await loadTasks();
+      const task = tasks.find((t) => t.id === id);
+      if (!task) {
+        console.error(`task not found: ${id}`);
+        return 1;
+      }
+      task.title = title;
+      await saveTasks(tasks);
+      console.log(`updated ${task.id}`);
       return 0;
     }
     if (command === 'rm') {
