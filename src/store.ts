@@ -22,3 +22,11 @@ export async function saveTasks(tasks: Task[], dbPath = defaultDbPath()): Promis
   await mkdir(path.dirname(dbPath), { recursive: true });
   await writeFile(dbPath, JSON.stringify(tasks, null, 2) + '\n');
 }
+
+export async function clearDone(dbPath = defaultDbPath()): Promise<number> {
+  const tasks = await loadTasks(dbPath);
+  const next = tasks.filter((t) => t.status !== 'done');
+  const removed = tasks.length - next.length;
+  await saveTasks(next, dbPath);
+  return removed;
+}
