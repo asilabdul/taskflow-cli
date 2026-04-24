@@ -12,3 +12,7 @@ export function formatTask(task: Task): string {
   const tags = task.tags?.length ? chalk.magenta(` #${task.tags.join(' #')}`) : '';
   return `[${mark}] ${id}  ${title}${pri}${due}${tags}`;
 }
+
+export function formatJson(tasks: Task[]): string {
+  return JSON.stringify(tasks, null, 2) + '\n';
+}
