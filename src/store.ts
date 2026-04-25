@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import type { Task } from './types.js';
@@ -20,6 +20,11 @@ export async function loadTasks(dbPath = defaultDbPath()): Promise<Task[]> {
 
 export async function saveTasks(tasks: Task[], dbPath = defaultDbPath()): Promise<void> {
   await mkdir(path.dirname(dbPath), { recursive: true });
+  try {
+    await copyFile(dbPath, dbPath + '.bak');
+  } catch {
+    // first write has nothing to back up
+  }
   await writeFile(dbPath, JSON.stringify(tasks, null, 2) + '\n');
 }
 
