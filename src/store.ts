@@ -13,8 +13,9 @@ export async function loadTasks(dbPath = defaultDbPath()): Promise<Task[]> {
     const raw = await readFile(dbPath, 'utf8');
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw new Error(`could not read task database at ${dbPath}`);
   }
 }
 
