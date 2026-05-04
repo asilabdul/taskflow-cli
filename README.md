@@ -1,6 +1,8 @@
 # Taskflow CLI
 
-A fast, local-first task manager for the terminal. Tasks live in `~/.taskflow/tasks.json`.
+A fast, local-first task manager for the terminal.
+
+Tasks are stored as JSON in `~/.taskflow/tasks.json` (override with `TASKFLOW_DB`).
 
 ## Install
 
@@ -10,13 +12,22 @@ npm run build
 npm link
 ```
 
-## Usage
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `add` | create a task |
+| `list` | show open tasks |
+| `search` | find by title or tag |
+| `done` / `reopen` | toggle completion |
+| `edit` | rename |
+| `rm` | delete |
+| `stats` | counts |
+| `export` / `import` | backup |
+
+## Example
 
 ```bash
-taskflow add "Write the weekly recap" --due 2026-05-02 --priority high --tags work
-taskflow list
-taskflow done <id>
-taskflow search recap
+taskflow add "Ship CLI 1.0" --due 2026-05-16 --priority high --tags release
+taskflow list --json
 ```
-
-Override the database with `TASKFLOW_DB=/tmp/tasks.json`.
