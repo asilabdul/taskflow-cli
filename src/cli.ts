@@ -14,17 +14,12 @@ import { requireTitle } from './validate.js';
 import type { Task } from './types.js';
 
 export function printHelp(): void {
-  console.log('taskflow add <title> [--due YYYY-MM-DD] [--priority low|normal|high] [--tags a,b]');
-  console.log('taskflow list [--all] [--tag name] [--json]');
-  console.log('taskflow search <query>');
-  console.log('taskflow done <id>');
-  console.log('taskflow reopen <id>');
-  console.log('taskflow edit <id> <title>');
-  console.log('taskflow rm <id>');
-  console.log('taskflow clear-done');
-  console.log('taskflow stats');
-  console.log('taskflow export [--out file.json]');
-  console.log('taskflow import <file.json>');
+  console.log('Taskflow — local tasks in your terminal');
+  console.log('  add <title> [--due YYYY-MM-DD] [--priority low|normal|high] [--tags a,b]');
+  console.log('  list [--all] [--tag name] [--json]');
+  console.log('  search <query>');
+  console.log('  done <id> | reopen <id> | edit <id> <title> | rm <id>');
+  console.log('  clear-done | stats | export [--out file] | import <file>');
 }
 
 async function requireTask(id: string): Promise<{ tasks: Task[]; task: Task }> {
@@ -36,7 +31,7 @@ async function requireTask(id: string): Promise<{ tasks: Task[]; task: Task }> {
 
 export async function run(argv: string[]): Promise<number> {
   const [command, ...rest] = [...argv];
-  if (!command || command === 'help' || command === '--help') {
+  if (!command || command === 'help' || command === '--help' || command === '-h') {
     printHelp();
     return 0;
   }
@@ -48,13 +43,8 @@ export async function run(argv: string[]): Promise<number> {
       const title = requireTitle(rest.join(' '));
       const tasks = await loadTasks();
       const task: Task = {
-        id: shortId(),
-        title,
-        status: 'open',
-        createdAt: new Date().toISOString(),
-        due,
-        priority,
-        tags,
+        id: shortId(), title, status: 'open',
+        createdAt: new Date().toISOString(), due, priority, tags,
       };
       tasks.push(task);
       await saveTasks(tasks);
@@ -69,14 +59,8 @@ export async function run(argv: string[]): Promise<number> {
       if (!all) tasks = tasks.filter((t) => t.status === 'open');
       if (tag) tasks = tasks.filter((t) => t.tags?.includes(tag.toLowerCase()));
       tasks.sort((a, b) => comparePriority(a.priority, b.priority));
-      if (asJson) {
-        process.stdout.write(formatJson(tasks));
-        return 0;
-      }
-      if (tasks.length === 0) {
-        console.log(all ? 'no tasks yet' : 'inbox zero');
-        return 0;
-      }
+      if (asJson) { process.stdout.write(formatJson(tasks)); return 0; }
+      if (tasks.length === 0) { console.log(all ? 'no tasks yet' : 'inbox zero'); return 0; }
       for (const task of tasks) console.log(formatTask(task));
       return 0;
     }
@@ -84,10 +68,7 @@ export async function run(argv: string[]): Promise<number> {
       const query = rest.join(' ').trim();
       if (!query) throw new Error('query required');
       const tasks = (await loadTasks()).filter((t) => matchesQuery(t, query));
-      if (tasks.length === 0) {
-        console.log('no matches');
-        return 0;
-      }
+      if (tasks.length === 0) { console.log('no matches'); return 0; }
       for (const task of tasks) console.log(formatTask(task));
       return 0;
     }
@@ -121,8 +102,7 @@ export async function run(argv: string[]): Promise<number> {
       return 0;
     }
     if (command === 'clear-done') {
-      const removed = await clearDone();
-      console.log(`cleared ${removed} done tasks`);
+      console.log(`cleared ${await clearDone()} done tasks`);
       return 0;
     }
     if (command === 'stats') {
@@ -133,17 +113,14 @@ export async function run(argv: string[]): Promise<number> {
     if (command === 'export') {
       const out = takeFlag(rest, '--out');
       const json = await exportJson();
-      if (out) {
-        await writeFile(out, json);
-        console.log(`wrote ${out}`);
-      } else process.stdout.write(json);
+      if (out) { await writeFile(out, json); console.log(`wrote ${out}`); }
+      else process.stdout.write(json);
       return 0;
     }
     if (command === 'import') {
       const file = rest[0];
       if (!file) throw new Error('file required');
-      const added = await importTasks(file);
-      console.log(`imported ${added} tasks`);
+      console.log(`imported ${await importTasks(file)} tasks`);
       return 0;
     }
   } catch (err) {
