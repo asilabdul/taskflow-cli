@@ -25,9 +25,4 @@ npm link
 | `stats` | counts |
 | `export` / `import` | backup |
 
-## Example
-
-```bash
-taskflow add "Ship CLI 1.0" --due 2026-05-16 --priority high --tags release
-taskflow list --json
-```
+Import the sample inbox with `taskflow import examples/inbox.json`.
