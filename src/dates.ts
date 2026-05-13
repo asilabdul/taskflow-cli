@@ -6,8 +6,11 @@ export function parseDue(value: string | undefined): string | undefined {
   return value;
 }
 
+export function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export function isOverdue(due: string | undefined, status: string): boolean {
   if (!due || status === 'done') return false;
-  const today = new Date().toISOString().slice(0, 10);
-  return due < today;
+  return due < todayIso();
 }
