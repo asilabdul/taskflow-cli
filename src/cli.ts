@@ -127,6 +127,6 @@ export async function run(argv: string[]): Promise<number> {
     console.error(err instanceof Error ? err.message : err);
     return 1;
   }
-  console.error(`unknown command: ${command}`);
+  console.error(`unknown command: ${command}. try taskflow help`);
   return 1;
 }
