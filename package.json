@@ -1,11 +1,12 @@
 {
   "name": "taskflow-cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Local-first task manager for the terminal",
   "type": "module",
   "bin": {
     "taskflow": "./dist/index.js"
   },
+  "files": ["dist", "README.md", "LICENSE"],
   "scripts": {
     "build": "tsc",
     "dev": "tsx src/index.ts",
